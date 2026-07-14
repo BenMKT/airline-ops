@@ -1,0 +1,117 @@
+@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap");
+@import "tailwindcss";
+
+:root {
+  --ug-black: #000000;
+  --ug-yellow: #fcdc00;
+  --ug-red: #d2122e;
+  --ug-white: #ffffff;
+  --ug-gray: #f4f4f5;
+  --ug-gray-dark: #18181b;
+
+  --background: var(--ug-white);
+  --foreground: var(--ug-black);
+  --card: var(--ug-white);
+  --card-foreground: var(--ug-black);
+  --primary: var(--ug-yellow);
+  --primary-foreground: var(--ug-black);
+  --secondary: var(--ug-gray);
+  --secondary-foreground: var(--ug-black);
+  --destructive: var(--ug-red);
+  --destructive-foreground: var(--ug-white);
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: var(--ug-yellow);
+  --accent-foreground: var(--ug-black);
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: var(--ug-yellow);
+  --radius: 0.5rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ug-black: var(--ug-black);
+  --color-ug-yellow: var(--ug-yellow);
+  --color-ug-red: var(--ug-red);
+  --color-ug-white: var(--ug-white);
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-display: "Bebas Neue", system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+* {
+  border-color: var(--border);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+}
+
+.ug-gradient-border {
+  position: relative;
+}
+
+.ug-gradient-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, var(--ug-yellow), var(--ug-red));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+
+.ug-gradient-border:hover::before {
+  opacity: 1;
+}
+
+@keyframes radar-sweep {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.radar-sweep {
+  animation: radar-sweep 4s linear infinite;
+  transform-origin: center;
+}
+
+@keyframes pulse-live {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.pulse-live {
+  animation: pulse-live 1.5s ease-in-out infinite;
+}
