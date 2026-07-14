@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatTime, formatAirborneDuration } from "@/lib/utils/dates";
 import { DELAY_CODE_LABELS } from "@/lib/analytics/queries";
+import { cn } from "@/lib/utils";
 import type { DelayCode } from "@prisma/client";
 
 type FlightSummary = {
@@ -74,17 +75,25 @@ function RecentFlightCard({ flight }: { flight: FlightSummary }) {
 
   return (
     <Collapsible open={open} onOpenChange={handleOpen}>
-      <div className="rounded-lg border bg-white overflow-hidden">
-        <CollapsibleTrigger className="flex w-full items-center justify-between p-4 hover:bg-muted/50 transition-colors text-left">
-          <div className="flex items-center gap-4 flex-wrap">
-            <span className="font-display text-xl">{flight.flightNumber}</span>
-            <span className="text-muted-foreground font-medium">
+      <div
+        className={cn(
+          "rounded-lg border bg-surface overflow-hidden border-l-4",
+          isDelayed ? "border-l-alert" : "border-l-emerald-500"
+        )}
+      >
+        <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 p-3 sm:p-4 hover:bg-muted/50 transition-colors text-left">
+          <div className="flex items-center gap-2 sm:gap-4 flex-wrap min-w-0">
+            <span className="font-display text-lg sm:text-xl">{flight.flightNumber}</span>
+            <span className="text-muted-foreground font-medium text-sm sm:text-base">
               {flight.origin} → {flight.destination}
             </span>
-            <span className="text-sm">
+            <span className="text-xs sm:text-sm tabular-nums">
               STD {formatTime(flight.std)} → ATD {formatTime(flight.atd)}
             </span>
-            <Badge variant={isDelayed ? "destructive" : "success"}>
+            <Badge
+              variant={isDelayed ? "destructive" : "success"}
+              className={isDelayed ? "pulse-live" : undefined}
+            >
               {isDelayed ? `+${flight.delayMinutes} min` : "On Time"}
             </Badge>
           </div>
@@ -220,7 +229,7 @@ export function RecentFlightsList({ flights }: { flights: FlightSummary[] }) {
     return (
       <p className="text-center text-muted-foreground py-8">
         No flights recorded today.{" "}
-        <Link href="/flights/new" className="text-ug-black font-semibold underline">
+        <Link href="/flights/new" className="text-ink font-semibold underline">
           Enter a flight
         </Link>
       </p>

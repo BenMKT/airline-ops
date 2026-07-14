@@ -154,18 +154,21 @@ export function FlightEntryForm() {
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="mx-auto max-w-4xl px-4 py-8 space-y-6">
-      <div>
-        <h1 className="font-display text-4xl">Enter Flight Operations</h1>
-        <p className="text-muted-foreground">Record departure data for ground handling</p>
+    <form onSubmit={form.handleSubmit(onSubmit)} className="mx-auto max-w-4xl px-3 sm:px-4 py-6 sm:py-8 space-y-5 sm:space-y-6 pb-24 sm:pb-8">
+      <div className="animate-fade-up">
+        <h1 className="font-display text-3xl sm:text-4xl">Enter Flight Operations</h1>
+        <span className="section-rule" />
+        <p className="text-sm sm:text-base text-muted-foreground mt-2">
+          Record departure data for ground handling
+        </p>
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Flight & Schedule</CardTitle>
+        <CardHeader className="px-4 sm:px-6">
+          <CardTitle className="text-xl sm:text-2xl">Flight & Schedule</CardTitle>
           <CardDescription>Basic flight identification and timing</CardDescription>
         </CardHeader>
-        <CardContent className="grid md:grid-cols-2 gap-4">
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 px-4 sm:px-6">
           <div className="space-y-2">
             <Label>Flight Number</Label>
             <Input {...form.register("flightNumber")} placeholder="UR202" />
@@ -205,7 +208,7 @@ export function FlightEntryForm() {
             UTC (Zulu) — ordered along the flight timeline.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid md:grid-cols-2 gap-4">
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 px-4 sm:px-6">
           <div className="space-y-2">
             <Label>STD — Scheduled Departure (UTC)</Label>
             <Input type="datetime-local" title="UTC / Zulu time" {...form.register("std")} />
@@ -242,7 +245,7 @@ export function FlightEntryForm() {
         <CardHeader>
           <CardTitle>Passengers</CardTitle>
         </CardHeader>
-        <CardContent className="grid md:grid-cols-3 gap-4">
+        <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4 px-4 sm:px-6">
           <div className="space-y-2">
             <Label>Business</Label>
             <Input type="number" {...form.register("businessPax")} />
@@ -327,7 +330,7 @@ export function FlightEntryForm() {
           <CardTitle>Ground Handling</CardTitle>
           <CardDescription>Baggage, fuel, and cargo</CardDescription>
         </CardHeader>
-        <CardContent className="grid md:grid-cols-2 gap-4">
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 px-4 sm:px-6">
           <div className="space-y-2">
             <Label>Total Bags</Label>
             <Input type="number" {...form.register("totalBags")} />
@@ -419,7 +422,7 @@ export function FlightEntryForm() {
               {documents.map((doc, index) => (
                 <li
                   key={`${doc.name}-${index}`}
-                  className="flex items-center gap-3 rounded-md border bg-white px-3 py-2 text-sm"
+                  className="flex items-center gap-3 rounded-md border bg-surface px-3 py-2 text-sm"
                 >
                   <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <span className="flex-1 truncate">{doc.name}</span>
@@ -441,11 +444,11 @@ export function FlightEntryForm() {
         </CardContent>
       </Card>
 
-      <div className="flex gap-3 justify-end">
-        <Button type="button" variant="outline" asChild>
+      <div className="fixed bottom-0 inset-x-0 z-40 border-t bg-surface/95 backdrop-blur-sm p-3 sm:static sm:border-0 sm:bg-transparent sm:backdrop-blur-none sm:p-0 flex gap-3 justify-stretch sm:justify-end pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-0">
+        <Button type="button" variant="outline" asChild className="flex-1 sm:flex-none">
           <Link href="/dashboard">Cancel</Link>
         </Button>
-        <Button type="submit" disabled={submitting}>
+        <Button type="submit" disabled={submitting} className="flex-1 sm:flex-none active:scale-[0.98] transition-transform">
           {submitting ? "Saving..." : "Save Flight Record"}
         </Button>
       </div>

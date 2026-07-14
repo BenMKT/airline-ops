@@ -34,8 +34,8 @@ export function NotificationsList({ notifications }: { notifications: Notificati
           onClick={() => !n.isRead && markRead(n.id)}
           className={cn(
             "w-full text-left rounded-xl border p-4 transition-colors hover:bg-muted/50",
-            n.priority === "URGENT" && "border-l-4 border-l-ug-red",
-            !n.isRead && "bg-ug-yellow/5 border-ug-yellow/30"
+            n.priority === "URGENT" && "border-l-4 border-l-alert",
+            !n.isRead && "bg-signal/5 border-signal/30"
           )}
         >
           <div className="flex items-start justify-between gap-2 mb-1">

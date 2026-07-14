@@ -37,57 +37,62 @@ export default async function ProfilePage() {
   const isManager = user.role === "GROUND_OPS_MANAGER";
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 space-y-8">
-      <div className="flex items-center justify-between">
-        <h1 className="font-display text-4xl">Staff Profile</h1>
+    <div className="mx-auto max-w-4xl px-3 sm:px-4 py-6 sm:py-8 space-y-6 sm:space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-up">
+        <div>
+          <h1 className="font-display text-3xl sm:text-4xl">Staff Profile</h1>
+          <span className="section-rule" />
+        </div>
         {isManager && (
-          <Button asChild>
+          <Button asChild className="w-full sm:w-auto">
             <Link href="/profile/notifications/new">Compose Notification</Link>
           </Button>
         )}
       </div>
 
       <Card>
-        <CardHeader>
-          <div className="flex items-start justify-between">
-            <div>
-              <CardTitle className="text-3xl">{user.name}</CardTitle>
-              <p className="text-muted-foreground">{user.role.replace(/_/g, " ")}</p>
+        <CardHeader className="px-4 sm:px-6">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <CardTitle className="text-2xl sm:text-3xl truncate">{user.name}</CardTitle>
+              <p className="text-muted-foreground text-sm sm:text-base">
+                {user.role.replace(/_/g, " ")}
+              </p>
             </div>
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-ug-yellow text-ug-black font-display text-2xl">
+            <div className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-full bg-signal text-signal-fg font-display text-xl sm:text-2xl">
               {user.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
             </div>
           </div>
         </CardHeader>
-        <CardContent>
-          <div className="grid md:grid-cols-2 gap-4 text-sm">
-            <div className="flex items-center gap-2">
+        <CardContent className="px-4 sm:px-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-sm">
+            <div className="flex items-center gap-2 flex-wrap">
               <Badge variant="outline">ID: {user.employeeId}</Badge>
               <Badge variant="secondary">Badge: {user.badgeNumber}</Badge>
             </div>
             <div className="flex items-center gap-2 text-muted-foreground">
-              <Building className="h-4 w-4" />
-              {user.department} — {user.station}
+              <Building className="h-4 w-4 shrink-0" />
+              <span className="break-words">{user.department} — {user.station}</span>
             </div>
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Mail className="h-4 w-4" />
-              {user.email}
+            <div className="flex items-center gap-2 text-muted-foreground min-w-0">
+              <Mail className="h-4 w-4 shrink-0" />
+              <span className="truncate">{user.email}</span>
             </div>
             {user.phone && (
               <div className="flex items-center gap-2 text-muted-foreground">
-                <Phone className="h-4 w-4" />
+                <Phone className="h-4 w-4 shrink-0" />
                 {user.phone}
               </div>
             )}
             {user.supervisor && (
               <div className="flex items-center gap-2 text-muted-foreground">
-                <UserCheck className="h-4 w-4" />
+                <UserCheck className="h-4 w-4 shrink-0" />
                 Supervisor: {user.supervisor}
               </div>
             )}
             {user.hireDate && (
               <div className="flex items-center gap-2 text-muted-foreground">
-                <Calendar className="h-4 w-4" />
+                <Calendar className="h-4 w-4 shrink-0" />
                 Hired: {user.hireDate.toLocaleDateString()}
               </div>
             )}
@@ -98,7 +103,7 @@ export default async function ProfilePage() {
       <Separator />
 
       <div>
-        <h2 className="font-display text-2xl mb-4">Management Notifications</h2>
+        <h2 className="font-display text-xl sm:text-2xl mb-4">Management Notifications</h2>
         <NotificationsList notifications={enriched} />
       </div>
     </div>

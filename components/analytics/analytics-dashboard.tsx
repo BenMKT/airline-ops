@@ -20,7 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const COLORS = ["#FCDC00", "#000000", "#D2122E", "#71717a"];
+const COLORS = ["#E6B800", "#14161C", "#C8102E", "#5C6370"];
 
 type AnalyticsData = {
   delayBreakdown: { code: string; count: number; minutes: number }[];
@@ -51,20 +51,41 @@ export function AnalyticsDashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
-    fetch(`/api/analytics?days=${days}&station=${station}`)
+    const controller = new AbortController();
+
+    fetch(`/api/analytics?days=${days}&station=${station}`, {
+      signal: controller.signal,
+    })
       .then((r) => r.json())
-      .then(setData)
-      .finally(() => setLoading(false));
+      .then((json: AnalyticsData) => {
+        setData(json);
+        setLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setLoading(false);
+      });
+
+    return () => controller.abort();
   }, [days, station]);
+
+  function handleStationChange(value: string) {
+    setLoading(true);
+    setStation(value);
+  }
+
+  function handleDaysChange(value: string) {
+    setLoading(true);
+    setDays(value);
+  }
 
   if (loading || !data) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-8 space-y-6">
-        <Skeleton className="h-10 w-64" />
-        <div className="grid md:grid-cols-2 gap-6">
+      <div className="mx-auto max-w-7xl px-3 sm:px-4 py-6 sm:py-8 space-y-6">
+        <Skeleton className="h-10 w-48 sm:w-64" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-80 rounded-xl" />
+            <Skeleton key={i} className="h-64 sm:h-80 rounded-xl" />
           ))}
         </div>
       </div>
@@ -79,21 +100,28 @@ export function AnalyticsDashboard() {
   ].filter((d) => d.value > 0);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-7xl px-3 sm:px-4 py-6 sm:py-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end justify-between gap-4 animate-fade-up">
         <div>
-          <h1 className="font-display text-4xl">Station Analytics</h1>
-          <p className="text-muted-foreground">{data.totalFlights} flights in selected period</p>
+          <h1 className="font-display text-3xl sm:text-4xl">Station Analytics</h1>
+          <span className="section-rule" />
+          <p className="text-sm text-muted-foreground mt-2">
+            {data.totalFlights} flights in selected period
+          </p>
         </div>
-        <div className="flex gap-3">
-          <Select value={station} onValueChange={setStation}>
-            <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
+        <div className="flex gap-2 sm:gap-3">
+          <Select value={station} onValueChange={handleStationChange}>
+            <SelectTrigger className="w-24 sm:w-28 border-signal/40 focus:ring-signal">
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="EBB">EBB</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={days} onValueChange={setDays}>
-            <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
+          <Select value={days} onValueChange={handleDaysChange}>
+            <SelectTrigger className="w-28 sm:w-32 border-signal/40 focus:ring-signal">
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="1">Today</SelectItem>
               <SelectItem value="7">7 days</SelectItem>
@@ -104,23 +132,23 @@ export function AnalyticsDashboard() {
         </div>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         <Card>
-          <CardHeader>
-            <CardTitle>Delay Breakdown</CardTitle>
+          <CardHeader className="px-4 sm:px-6">
+            <CardTitle className="text-xl sm:text-2xl">Delay Breakdown</CardTitle>
             <CardDescription>By delay code</CardDescription>
           </CardHeader>
-          <CardContent className="h-72">
+          <CardContent className="h-64 sm:h-72 px-2 sm:px-6">
             {data.delayBreakdown.length === 0 ? (
               <p className="text-muted-foreground text-center py-16">No delays recorded</p>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.delayBreakdown} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis type="number" />
-                  <YAxis dataKey="code" type="category" width={80} tickFormatter={(v) => v.replace("_", " ")} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E5EB" />
+                  <XAxis type="number" tick={{ fontSize: 11 }} />
+                  <YAxis dataKey="code" type="category" width={72} tick={{ fontSize: 11 }} tickFormatter={(v) => v.replace("_", " ")} />
                   <Tooltip />
-                  <Bar dataKey="count" fill="#D2122E" name="Occurrences" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="count" fill="#C8102E" name="Occurrences" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -128,10 +156,10 @@ export function AnalyticsDashboard() {
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>Passenger Distribution</CardTitle>
+          <CardHeader className="px-4 sm:px-6">
+            <CardTitle className="text-xl sm:text-2xl">Passenger Distribution</CardTitle>
           </CardHeader>
-          <CardContent className="h-72">
+          <CardContent className="h-64 sm:h-72 px-2 sm:px-6">
             {paxData.length === 0 ? (
               <p className="text-muted-foreground text-center py-16">No passenger data</p>
             ) : (
@@ -151,84 +179,84 @@ export function AnalyticsDashboard() {
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>Top Routes</CardTitle>
+          <CardHeader className="px-4 sm:px-6">
+            <CardTitle className="text-xl sm:text-2xl">Top Routes</CardTitle>
           </CardHeader>
-          <CardContent className="h-72">
+          <CardContent className="h-64 sm:h-72 px-2 sm:px-6">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.topRoutes} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis type="number" />
-                <YAxis dataKey="route" type="category" width={90} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E5EB" />
+                <XAxis type="number" tick={{ fontSize: 11 }} />
+                <YAxis dataKey="route" type="category" width={80} tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Bar dataKey="count" fill="#FCDC00" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="count" fill="#E6B800" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>On-Time Performance Trend</CardTitle>
+          <CardHeader className="px-4 sm:px-6">
+            <CardTitle className="text-xl sm:text-2xl">On-Time Performance Trend</CardTitle>
           </CardHeader>
-          <CardContent className="h-72">
+          <CardContent className="h-64 sm:h-72 px-2 sm:px-6">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data.otpTrend}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="date" />
-                <YAxis domain={[0, 100]} unit="%" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E5EB" />
+                <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Line type="monotone" dataKey="otp" stroke="#000000" strokeWidth={2} dot={{ fill: "#FCDC00" }} />
+                <Line type="monotone" dataKey="otp" stroke="#14161C" strokeWidth={2} dot={{ fill: "#E6B800" }} />
               </LineChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>RASK (Estimated)</CardTitle>
+          <CardHeader className="px-4 sm:px-6">
+            <CardTitle className="text-xl sm:text-2xl">RASK (Estimated)</CardTitle>
             <CardDescription>Avg: ${data.rask.avgRask.toFixed(4)} — demo estimates only</CardDescription>
           </CardHeader>
-          <CardContent className="h-72">
+          <CardContent className="h-64 sm:h-72 px-2 sm:px-6">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.rask.flights}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="flight" />
-                <YAxis />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E5EB" />
+                <XAxis dataKey="flight" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip formatter={(v) => [`$${Number(v).toFixed(4)}`, "RASK"]} />
-                <Bar dataKey="rask" fill="#000000" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="rask" fill="#14161C" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
-            <p className="text-xs text-muted-foreground mt-2">
+            <p className="text-xs text-muted-foreground mt-2 px-2 sm:px-0">
               Estimates for demo; connect revenue management for production figures.
             </p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>Fuel: Block FOB vs Actual Burn</CardTitle>
+          <CardHeader className="px-4 sm:px-6">
+            <CardTitle className="text-xl sm:text-2xl">Fuel: Block FOB vs Actual Burn</CardTitle>
             <CardDescription>
               Avg true efficiency: {data.fuelVariance.avgEfficiency.toFixed(2)} L/km — burn = departure fuel − arrival fuel
             </CardDescription>
           </CardHeader>
-          <CardContent className="h-72">
+          <CardContent className="h-64 sm:h-72 px-2 sm:px-6">
             {data.fuelVariance.flights.length === 0 ? (
               <p className="text-muted-foreground text-center py-16">No fuel data</p>
             ) : (
               <ResponsiveContainer width="100%" height="90%">
                 <BarChart data={data.fuelVariance.flights}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="flight" />
-                  <YAxis unit=" L" width={70} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E5EB" />
+                  <XAxis dataKey="flight" tick={{ fontSize: 11 }} />
+                  <YAxis unit=" L" width={60} tick={{ fontSize: 11 }} />
                   <Tooltip formatter={(v, name) => [`${Number(v).toLocaleString()} L`, name]} />
                   <Legend />
-                  <Bar dataKey="departure" fill="#FCDC00" radius={[4, 4, 0, 0]} name="Block FOB" />
-                  <Bar dataKey="burned" fill="#D2122E" radius={[4, 4, 0, 0]} name="Burned" />
+                  <Bar dataKey="departure" fill="#E6B800" radius={[4, 4, 0, 0]} name="Block FOB" />
+                  <Bar dataKey="burned" fill="#C8102E" radius={[4, 4, 0, 0]} name="Burned" />
                 </BarChart>
               </ResponsiveContainer>
             )}
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground mt-1 px-2 sm:px-0">
               Enter block fuel &amp; fuel remaining on arrival to unlock actual burn &amp; true L/km efficiency.
             </p>
           </CardContent>
