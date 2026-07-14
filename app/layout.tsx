@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 import { Providers } from '@/components/providers';
 import { USE_MOCK_DB } from '@/lib/data/repository';
@@ -17,9 +18,10 @@ export default function RootLayout({
   const mockSession = USE_MOCK_DB ? getMockSession() : undefined;
 
   return (
-    <html lang="en" className="h-full">
-      <body className="min-h-full flex flex-col antialiased">
+    <html lang="en" className="h-full" style={{ colorScheme: "light" }}>
+      <body className="min-h-full flex flex-col antialiased overflow-x-hidden">
         <Providers mockSession={mockSession}>{children}</Providers>
+        <Analytics />
       </body>
     </html>
   );

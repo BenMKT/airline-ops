@@ -43,12 +43,13 @@ export default function NewNotificationPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
+    <div className="mx-auto max-w-2xl px-3 sm:px-4 py-6 sm:py-8">
       <Card>
-        <CardHeader>
-          <CardTitle>Compose Notification</CardTitle>
+        <CardHeader className="px-4 sm:px-6">
+          <CardTitle className="text-xl sm:text-2xl">Compose Notification</CardTitle>
+          <span className="section-rule" />
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-4 sm:px-6">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label>Title</Label>
