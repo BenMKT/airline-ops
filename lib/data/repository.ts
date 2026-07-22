@@ -3,6 +3,8 @@ import type {
   Notification,
   NotificationRead,
   Prisma,
+  SafetyReport,
+  SafetyReportType,
   User,
   UserRole,
 } from "@prisma/client";
@@ -11,8 +13,10 @@ import {
   mockFlights,
   mockNotifications,
   mockNotificationReads,
+  mockSafetyReports,
   mockUsers,
 } from "@/lib/data/mock-data";
+import { SAFETY_REPORT_TYPES } from "@/lib/safety/catalog";
 
 /**
  * Data-access layer. When USE_MOCK_DB is enabled every read/write is served
@@ -281,4 +285,154 @@ export async function getUserByEmail(email: string): Promise<User | null> {
     return mockUsers.find((u) => u.email === email) ?? null;
   }
   return prisma.user.findUnique({ where: { email } });
+}
+
+export type ListSafetyReportsOptions = {
+  station?: string;
+  type?: SafetyReportType;
+  dateGte?: Date;
+  dateLte?: Date;
+  take?: number;
+};
+
+export type SafetyByStationRow = {
+  station: string;
+} & Record<string, string | number>;
+
+function nextSafetyReportNumber(station: string): string {
+  const day = new Date();
+  const y = day.getFullYear();
+  const m = String(day.getMonth() + 1).padStart(2, "0");
+  const d = String(day.getDate()).padStart(2, "0");
+  const seq = String(mockSafetyReports.length + 1).padStart(3, "0");
+  return `SR-${station.toUpperCase()}-${y}${m}${d}-${seq}`;
+}
+
+export async function listSafetyReports(
+  options: ListSafetyReportsOptions = {}
+): Promise<SafetyReport[]> {
+  const { station, type, dateGte, dateLte, take } = options;
+
+  if (USE_MOCK_DB) {
+    let reports = [...mockSafetyReports];
+    if (station) reports = reports.filter((r) => r.station === station);
+    if (type) reports = reports.filter((r) => r.type === type);
+    if (dateGte) reports = reports.filter((r) => r.createdAt.getTime() >= dateGte.getTime());
+    if (dateLte) reports = reports.filter((r) => r.createdAt.getTime() <= dateLte.getTime());
+    reports.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return typeof take === "number" ? reports.slice(0, take) : reports;
+  }
+
+  const where: Prisma.SafetyReportWhereInput = {
+    station: station || undefined,
+    type: type || undefined,
+  };
+  if (dateGte || dateLte) {
+    where.createdAt = {
+      ...(dateGte ? { gte: dateGte } : {}),
+      ...(dateLte ? { lte: dateLte } : {}),
+    };
+  }
+
+  return prisma.safetyReport.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    ...(typeof take === "number" ? { take } : {}),
+  });
+}
+
+export async function createSafetyReport(data: {
+  type: SafetyReportType;
+  station: string;
+  severity?: SafetyReport["severity"];
+  title: string;
+  summary: string | null;
+  payload?: Prisma.InputJsonValue;
+  flightNumber?: string | null;
+  location?: string | null;
+  occurredAt?: Date | null;
+  status?: SafetyReport["status"];
+  submittedById: string;
+  reportNumber?: string;
+}): Promise<SafetyReport> {
+  if (USE_MOCK_DB) {
+    const timestamp = new Date();
+    const report: SafetyReport = {
+      id: generateId("safety"),
+      reportNumber: data.reportNumber || nextSafetyReportNumber(data.station),
+      type: data.type,
+      status: data.status ?? "SUBMITTED",
+      station: data.station.toUpperCase(),
+      severity: data.severity ?? null,
+      title: data.title,
+      summary: data.summary,
+      payload: (data.payload ?? {}) as Prisma.JsonValue,
+      flightNumber: data.flightNumber ?? null,
+      location: data.location ?? null,
+      occurredAt: data.occurredAt ?? null,
+      submittedById: data.submittedById,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+    mockSafetyReports.push(report);
+    return report;
+  }
+
+  const station = data.station.toUpperCase();
+  const day = new Date();
+  const stamp = `${day.getFullYear()}${String(day.getMonth() + 1).padStart(2, "0")}${String(day.getDate()).padStart(2, "0")}`;
+  const count = await prisma.safetyReport.count({
+    where: {
+      station,
+      createdAt: {
+        gte: new Date(day.getFullYear(), day.getMonth(), day.getDate()),
+      },
+    },
+  });
+  const reportNumber =
+    data.reportNumber || `SR-${station}-${stamp}-${String(count + 1).padStart(3, "0")}`;
+
+  return prisma.safetyReport.create({
+    data: {
+      reportNumber,
+      type: data.type,
+      status: data.status ?? "SUBMITTED",
+      station,
+      severity: data.severity ?? null,
+      title: data.title,
+      summary: data.summary,
+      payload: data.payload ?? {},
+      flightNumber: data.flightNumber ?? null,
+      location: data.location ?? null,
+      occurredAt: data.occurredAt ?? null,
+      submittedById: data.submittedById,
+    },
+  });
+}
+
+/** Stacked-bar series: one row per station with counts per report type. */
+export async function aggregateSafetyByStation(options: {
+  dateGte?: Date;
+  dateLte?: Date;
+}): Promise<SafetyByStationRow[]> {
+  const reports = await listSafetyReports({
+    dateGte: options.dateGte,
+    dateLte: options.dateLte,
+  });
+
+  const byStation = new Map<string, Record<string, number>>();
+
+  for (const report of reports) {
+    if (!byStation.has(report.station)) {
+      const empty: Record<string, number> = {};
+      for (const t of SAFETY_REPORT_TYPES) empty[t] = 0;
+      byStation.set(report.station, empty);
+    }
+    const row = byStation.get(report.station)!;
+    row[report.type] = (row[report.type] || 0) + 1;
+  }
+
+  return Array.from(byStation.entries())
+    .map(([station, counts]) => ({ station, ...counts }))
+    .sort((a, b) => a.station.localeCompare(b.station));
 }

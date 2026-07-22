@@ -1,4 +1,4 @@
-﻿import { PrismaClient, DelayCode, UserRole, NotificationPriority } from "@prisma/client";
+﻿import { PrismaClient, DelayCode, UserRole, NotificationPriority, SafetyReportType, SafetySeverity, SafetyReportStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { subDays, setHours, setMinutes } from "date-fns";
 
@@ -366,6 +366,53 @@ async function main() {
         priority: NotificationPriority.INFO,
         authorId: manager.id,
         targetRole: UserRole.STATION_AGENT,
+      },
+    ],
+  });
+
+  await prisma.safetyReport.deleteMany();
+  await prisma.safetyReport.createMany({
+    data: [
+      {
+        reportNumber: "SR-EBB-SEED-001",
+        type: SafetyReportType.HAZARD,
+        status: SafetyReportStatus.SUBMITTED,
+        station: "EBB",
+        severity: SafetySeverity.MEDIUM,
+        title: "Standing water near stand 5 after heavy rain",
+        summary: "Ponding observed on the apron adjacent to stand 5 after overnight rain.",
+        payload: { immediateAction: "Cones placed; airport notified." },
+        location: "Stand 5 apron",
+        occurredAt: subDays(new Date(), 2),
+        submittedById: agent.id,
+      },
+      {
+        reportNumber: "SR-NBO-SEED-001",
+        type: SafetyReportType.RAMP_GSE,
+        status: SafetyReportStatus.SUBMITTED,
+        station: "NBO",
+        severity: SafetySeverity.MEDIUM,
+        title: "Fuel hydrant hose slow leak during uplift",
+        summary: "Operator observed drip at coupling; stopped operation.",
+        payload: { equipmentInvolved: "Hydrant dispenser" },
+        flightNumber: "UR310",
+        location: "NBO Stand 12",
+        occurredAt: subDays(new Date(), 3),
+        submittedById: agent.id,
+      },
+      {
+        reportNumber: "SR-JNB-SEED-001",
+        type: SafetyReportType.DANGEROUS_GOODS,
+        status: SafetyReportStatus.SUBMITTED,
+        station: "JNB",
+        severity: SafetySeverity.CRITICAL,
+        title: "Undeclared lithium batteries found in baggage",
+        summary: "Undeclared spare lithium batteries isolated per DG procedure.",
+        payload: { dgClass: "Class 9 — Lithium batteries" },
+        flightNumber: "UR408",
+        location: "JNB screening",
+        occurredAt: subDays(new Date(), 6),
+        submittedById: manager.id,
       },
     ],
   });

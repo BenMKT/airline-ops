@@ -67,6 +67,41 @@ export function aggregateTopRoutes(flights: FlightOperation[]) {
     .slice(0, 8);
 }
 
+/** Top routes by total cargo weight (kg) in the selected period. */
+export function aggregateTopCargoRoutes(flights: FlightOperation[]) {
+  type Acc = {
+    kg: number;
+    flights: number;
+    commodities: Record<string, number>;
+  };
+  const routes: Record<string, Acc> = {};
+
+  for (const f of flights) {
+    const kg = f.cargoWeightKg || 0;
+    if (kg <= 0) continue;
+    const key = `${f.origin}→${f.destination}`;
+    if (!routes[key]) routes[key] = { kg: 0, flights: 0, commodities: {} };
+    routes[key].kg += kg;
+    routes[key].flights += 1;
+    const commodity = (f.cargoDescription || "Unspecified").trim() || "Unspecified";
+    routes[key].commodities[commodity] = (routes[key].commodities[commodity] || 0) + 1;
+  }
+
+  return Object.entries(routes)
+    .map(([route, acc]) => {
+      const topCommodity =
+        Object.entries(acc.commodities).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "Unspecified";
+      return {
+        route,
+        kg: Math.round(acc.kg),
+        flights: acc.flights,
+        topCommodity,
+      };
+    })
+    .sort((a, b) => b.kg - a.kg)
+    .slice(0, 8);
+}
+
 export function aggregateOtpTrend(flights: FlightOperation[], start: Date, end: Date) {
   const days = eachDayOfInterval({ start: startOfDay(start), end: startOfDay(end) });
   return days.map((day) => {
