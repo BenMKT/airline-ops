@@ -19,6 +19,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SAFETY_REPORT_TYPES, SAFETY_TYPE_COLORS, SAFETY_TYPE_LABELS } from "@/lib/safety/catalog";
 
 const COLORS = ["#E6B800", "#14161C", "#C8102E", "#5C6370"];
 
@@ -26,6 +27,7 @@ type AnalyticsData = {
   delayBreakdown: { code: string; count: number; minutes: number }[];
   passengerDistribution: { business: number; economy: number; infants: number; transit: number };
   topRoutes: { route: string; count: number }[];
+  topCargoRoutes: { route: string; kg: number; flights: number; topCommodity: string }[];
   otpTrend: { date: string; otp: number; total: number }[];
   rask: { avgRask: number; flights: { flight: string; rask: number }[] };
   fuelVariance: {
@@ -41,6 +43,7 @@ type AnalyticsData = {
       efficiency: number | null;
     }[];
   };
+  safetyByStation: Array<{ station: string } & Record<string, string | number>>;
   totalFlights: number;
 };
 
@@ -197,6 +200,49 @@ export function AnalyticsDashboard() {
 
         <Card>
           <CardHeader className="px-4 sm:px-6">
+            <CardTitle className="text-xl sm:text-2xl">Top Cargo Routes</CardTitle>
+            <CardDescription>
+              Total cargo kg by route in the selected period (with flight count)
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="h-64 sm:h-72 px-2 sm:px-6">
+            {!data.topCargoRoutes?.length ? (
+              <p className="text-muted-foreground text-center py-16">
+                No cargo logged in period — enter weight on flight records
+              </p>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.topCargoRoutes} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E5EB" />
+                  <XAxis
+                    type="number"
+                    tick={{ fontSize: 11 }}
+                    tickFormatter={(v) =>
+                      v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v)
+                    }
+                  />
+                  <YAxis dataKey="route" type="category" width={80} tick={{ fontSize: 11 }} />
+                  <Tooltip
+                    formatter={(value, _name, item) => {
+                      const row = item?.payload as {
+                        flights?: number;
+                        topCommodity?: string;
+                      };
+                      return [
+                        `${Number(value).toLocaleString()} kg · ${row?.flights ?? 0} flights · ${row?.topCommodity ?? "—"}`,
+                        "Cargo",
+                      ];
+                    }}
+                  />
+                  <Bar dataKey="kg" fill="#14161C" name="Cargo kg" radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="px-4 sm:px-6">
             <CardTitle className="text-xl sm:text-2xl">On-Time Performance Trend</CardTitle>
           </CardHeader>
           <CardContent className="h-64 sm:h-72 px-2 sm:px-6">
@@ -235,9 +281,9 @@ export function AnalyticsDashboard() {
 
         <Card>
           <CardHeader className="px-4 sm:px-6">
-            <CardTitle className="text-xl sm:text-2xl">Fuel: Block FOB vs Actual Burn</CardTitle>
+            <CardTitle className="text-xl sm:text-2xl">Fuel: Uplift · Block FOB · Burn</CardTitle>
             <CardDescription>
-              Avg true efficiency: {data.fuelVariance.avgEfficiency.toFixed(2)} L/km — burn = departure fuel − arrival fuel
+              Avg true efficiency: {data.fuelVariance.avgEfficiency.toFixed(2)} L/km — burn = block FOB − fuel remaining
             </CardDescription>
           </CardHeader>
           <CardContent className="h-64 sm:h-72 px-2 sm:px-6">
@@ -251,14 +297,57 @@ export function AnalyticsDashboard() {
                   <YAxis unit=" L" width={60} tick={{ fontSize: 11 }} />
                   <Tooltip formatter={(v, name) => [`${Number(v).toLocaleString()} L`, name]} />
                   <Legend />
+                  <Bar dataKey="actual" fill="#14161C" radius={[4, 4, 0, 0]} name="Uplift" />
                   <Bar dataKey="departure" fill="#E6B800" radius={[4, 4, 0, 0]} name="Block FOB" />
                   <Bar dataKey="burned" fill="#C8102E" radius={[4, 4, 0, 0]} name="Burned" />
                 </BarChart>
               </ResponsiveContainer>
             )}
             <p className="text-xs text-muted-foreground mt-1 px-2 sm:px-0">
-              Enter block fuel &amp; fuel remaining on arrival to unlock actual burn &amp; true L/km efficiency.
+              Uplift = fuel taken at station. Enter block fuel &amp; remaining on arrival for burn and L/km efficiency.
             </p>
+          </CardContent>
+        </Card>
+
+        <Card className="md:col-span-2">
+          <CardHeader className="px-4 sm:px-6">
+            <CardTitle className="text-xl sm:text-2xl">Safety Reports by Station</CardTitle>
+            <CardDescription>
+              Stacked counts by report type across stations in the selected period
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="h-72 sm:h-80 px-2 sm:px-6">
+            {!data.safetyByStation?.length ? (
+              <p className="text-muted-foreground text-center py-16">No safety reports in period</p>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.safetyByStation}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E5EB" />
+                  <XAxis dataKey="station" tick={{ fontSize: 12 }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                  <Tooltip
+                    formatter={(value, name) => [
+                      Number(value),
+                      SAFETY_TYPE_LABELS[name as keyof typeof SAFETY_TYPE_LABELS] || String(name),
+                    ]}
+                  />
+                  <Legend
+                    formatter={(value) =>
+                      SAFETY_TYPE_LABELS[value as keyof typeof SAFETY_TYPE_LABELS] || value
+                    }
+                  />
+                  {SAFETY_REPORT_TYPES.map((type) => (
+                    <Bar
+                      key={type}
+                      dataKey={type}
+                      stackId="safety"
+                      fill={SAFETY_TYPE_COLORS[type]}
+                      name={type}
+                    />
+                  ))}
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </CardContent>
         </Card>
       </div>

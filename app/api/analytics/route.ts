@@ -6,10 +6,12 @@ import {
   aggregateDelayBreakdown,
   aggregatePassengerDistribution,
   aggregateTopRoutes,
+  aggregateTopCargoRoutes,
   aggregateOtpTrend,
   aggregateRask,
   aggregateFuelVariance,
 } from "@/lib/analytics/queries";
+import { aggregateSafetyByStation } from "@/lib/data/repository";
 
 export async function GET(request: Request) {
   const session = await getSession();
@@ -29,14 +31,20 @@ export async function GET(request: Request) {
     : startOfDay(subDays(endDate, days));
 
   const flights = await getFlightsForAnalytics({ station, startDate, endDate });
+  const safetyByStation = await aggregateSafetyByStation({
+    dateGte: startDate,
+    dateLte: endDate,
+  });
 
   return NextResponse.json({
     delayBreakdown: aggregateDelayBreakdown(flights),
     passengerDistribution: aggregatePassengerDistribution(flights),
     topRoutes: aggregateTopRoutes(flights),
+    topCargoRoutes: aggregateTopCargoRoutes(flights),
     otpTrend: aggregateOtpTrend(flights, startDate, endDate),
     rask: aggregateRask(flights),
     fuelVariance: aggregateFuelVariance(flights),
+    safetyByStation,
     totalFlights: flights.length,
   });
 }

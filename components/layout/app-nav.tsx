@@ -16,6 +16,7 @@ import {
   Bell,
   ExternalLink,
   Library,
+  Shield,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
@@ -46,6 +47,7 @@ const navItems: NavItem[] = [
   { href: "/flights/new", label: "Enter Flight", shortLabel: "Flight", icon: Plane },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/tracking", label: "Live Radar", shortLabel: "Radar", icon: Radar, live: true },
+  { href: "/safety", label: "Safety", shortLabel: "Safety", icon: Shield },
   { href: "/chat", label: "AI Assistant", shortLabel: "AI", icon: MessageSquare },
   { href: "/profile", label: "Profile", icon: User },
   {

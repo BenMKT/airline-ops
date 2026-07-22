@@ -2,6 +2,7 @@ import type {
   FlightOperation,
   Notification,
   NotificationRead,
+  SafetyReport,
   User,
   Prisma,
 } from '@prisma/client';
@@ -471,3 +472,201 @@ export const mockNotifications: Notification[] = [
 
 /** Mutable in-memory read receipts (created via markNotificationRead). */
 export const mockNotificationReads: NotificationRead[] = [];
+
+type SafetySeed = {
+  id: string;
+  reportNumber: string;
+  type: SafetyReport['type'];
+  status: SafetyReport['status'];
+  station: string;
+  severity: SafetyReport['severity'];
+  title: string;
+  summary: string;
+  payload: Prisma.JsonValue;
+  flightNumber: string | null;
+  location: string | null;
+  occurredAt: Date | null;
+  submittedById: string;
+  createdAt: Date;
+};
+
+function safetyReport(seed: SafetySeed): SafetyReport {
+  return {
+    ...seed,
+    updatedAt: seed.createdAt,
+  };
+}
+
+/** Mutable in-memory safety reports (created via createSafetyReport). */
+export const mockSafetyReports: SafetyReport[] = [
+  safetyReport({
+    id: 'safety-1',
+    reportNumber: 'SR-EBB-20260718-001',
+    type: 'HAZARD',
+    status: 'SUBMITTED',
+    station: 'EBB',
+    severity: 'MEDIUM',
+    title: 'Standing water near stand 5 after heavy rain',
+    summary:
+      'Ponding observed on the apron adjacent to stand 5 after overnight rain. Risk of FOD splash and reduced traction for GSE.',
+    payload: { immediateAction: 'Cones placed; airport notified for drainage.' },
+    flightNumber: null,
+    location: 'Stand 5 apron',
+    occurredAt: subDays(now, 2),
+    submittedById: AGENT_ID,
+    createdAt: subDays(now, 2),
+  }),
+  safetyReport({
+    id: 'safety-2',
+    reportNumber: 'SR-EBB-20260719-002',
+    type: 'NEAR_MISS',
+    status: 'SUBMITTED',
+    station: 'EBB',
+    severity: 'HIGH',
+    title: 'Belt loader approached wingtip closer than procedure',
+    summary:
+      'During boarding prep, belt loader operator stopped within estimated 0.5 m of wingtip before correcting path. No contact.',
+    payload: {
+      immediateAction: 'Briefing held with ramp team; wing-walker protocol restated.',
+      equipmentInvolved: 'Belt loader BL-12',
+    },
+    flightNumber: 'UR202',
+    location: 'Stand 3',
+    occurredAt: subDays(now, 1),
+    submittedById: AGENT_ID,
+    createdAt: subDays(now, 1),
+  }),
+  safetyReport({
+    id: 'safety-3',
+    reportNumber: 'SR-EBB-20260720-003',
+    type: 'INCIDENT',
+    status: 'UNDER_REVIEW',
+    station: 'EBB',
+    severity: 'HIGH',
+    title: 'Minor GSE contact with catering truck bumper',
+    summary:
+      'Baggage tractor contacted catering truck bumper at low speed in equipment parking. No injury; bumper scuff only.',
+    payload: {
+      personsInvolved: 'Tractor driver (staff)',
+      equipmentInvolved: 'Baggage tractor BT-07, Catering truck CT-03',
+      immediateAction: 'Area secured; photos taken; vehicles tagged for inspection.',
+    },
+    flightNumber: null,
+    location: 'GSE parking bay B',
+    occurredAt: now,
+    submittedById: AGENT_ID,
+    createdAt: now,
+  }),
+  safetyReport({
+    id: 'safety-4',
+    reportNumber: 'SR-EBB-20260715-004',
+    type: 'SPI',
+    status: 'SUBMITTED',
+    station: 'EBB',
+    severity: 'LOW',
+    title: 'SPI — Bird activity reports (monthly)',
+    summary: 'Monthly SPI entry for bird activity observations reported by ramp during turnaround.',
+    payload: {
+      spiIndicator: 'Bird activity observations',
+      spiPeriod: '2026-06',
+      spiValue: 4,
+      spiTarget: 6,
+    },
+    flightNumber: null,
+    location: null,
+    occurredAt: subDays(now, 5),
+    submittedById: ANALYST_ID,
+    createdAt: subDays(now, 5),
+  }),
+  safetyReport({
+    id: 'safety-5',
+    reportNumber: 'SR-NBO-20260717-001',
+    type: 'RAMP_GSE',
+    status: 'SUBMITTED',
+    station: 'NBO',
+    severity: 'MEDIUM',
+    title: 'Fuel hydrant hose slow leak during uplift',
+    summary: 'Operator observed drip at coupling during uplift; stopped operation and called fueling supervisor.',
+    payload: {
+      equipmentInvolved: 'Hydrant dispenser',
+      immediateAction: 'Uplift paused; coupling replaced; spill kit on standby.',
+    },
+    flightNumber: 'UR310',
+    location: 'NBO Stand 12',
+    occurredAt: subDays(now, 3),
+    submittedById: AGENT_ID,
+    createdAt: subDays(now, 3),
+  }),
+  safetyReport({
+    id: 'safety-6',
+    reportNumber: 'SR-NBO-20260716-002',
+    type: 'HAZARD',
+    status: 'SUBMITTED',
+    station: 'NBO',
+    severity: 'LOW',
+    title: 'Poor lighting on equipment road at dusk',
+    summary: 'Section of equipment roadway between cargo and passenger apron poorly lit after sunset.',
+    payload: { immediateAction: 'Reported to airport airside ops.' },
+    flightNumber: null,
+    location: 'Equipment road East',
+    occurredAt: subDays(now, 4),
+    submittedById: AGENT_ID,
+    createdAt: subDays(now, 4),
+  }),
+  safetyReport({
+    id: 'safety-7',
+    reportNumber: 'SR-JNB-20260714-001',
+    type: 'DANGEROUS_GOODS',
+    status: 'SUBMITTED',
+    station: 'JNB',
+    severity: 'CRITICAL',
+    title: 'Undeclared lithium batteries found in baggage',
+    summary:
+      'Security screening referred a bag containing undeclared spare lithium batteries. Items isolated per DG procedure.',
+    payload: {
+      dgClass: 'Class 9 — Lithium batteries',
+      immediateAction: 'Items quarantined; passenger interviewed; NOTOC updated if applicable.',
+    },
+    flightNumber: 'UR408',
+    location: 'JNB check-in / screening',
+    occurredAt: subDays(now, 6),
+    submittedById: MANAGER_ID,
+    createdAt: subDays(now, 6),
+  }),
+  safetyReport({
+    id: 'safety-8',
+    reportNumber: 'SR-JNB-20260718-002',
+    type: 'INCIDENT',
+    status: 'CLOSED',
+    station: 'JNB',
+    severity: 'MEDIUM',
+    title: 'Passenger slip on jetty stairs (wet)',
+    summary: 'Passenger slipped on wet stairs during disembarkation; minor bruise; first aid provided.',
+    payload: {
+      personsInvolved: '1 passenger',
+      weatherConditions: 'Light rain',
+      immediateAction: 'First aid; stairs dried; caution cones placed.',
+    },
+    flightNumber: 'UR401',
+    location: 'Jetty stairs',
+    occurredAt: subDays(now, 2),
+    submittedById: AGENT_ID,
+    createdAt: subDays(now, 2),
+  }),
+  safetyReport({
+    id: 'safety-9',
+    reportNumber: 'SR-EBB-20260712-005',
+    type: 'NEAR_MISS',
+    status: 'SUBMITTED',
+    station: 'EBB',
+    severity: 'MEDIUM',
+    title: 'Pushback tug radio dead-spot',
+    summary: 'Headset comms dropped briefly during pushback clearance readback; push paused until link restored.',
+    payload: { equipmentInvolved: 'Pushback tug PT-04' },
+    flightNumber: 'UR110',
+    location: 'Stand 2',
+    occurredAt: subDays(now, 8),
+    submittedById: AGENT_ID,
+    createdAt: subDays(now, 8),
+  }),
+];

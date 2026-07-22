@@ -51,6 +51,7 @@ model User {
   flights       FlightOperation[]
   notifications Notification[]    @relation("NotificationAuthor")
   reads         NotificationRead[]
+  safetyReports SafetyReport[]
 }
 
 model Account {
@@ -150,4 +151,50 @@ model NotificationRead {
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([notificationId, userId])
+}
+
+enum SafetyReportType {
+  INCIDENT
+  HAZARD
+  NEAR_MISS
+  SPI
+  RAMP_GSE
+  DANGEROUS_GOODS
+}
+
+enum SafetySeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum SafetyReportStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  CLOSED
+}
+
+model SafetyReport {
+  id            String             @id @default(cuid())
+  reportNumber  String             @unique
+  type          SafetyReportType
+  status        SafetyReportStatus @default(SUBMITTED)
+  station       String
+  severity      SafetySeverity?
+  title         String
+  summary       String?            @db.Text
+  payload       Json               @default("{}")
+  flightNumber  String?
+  location      String?
+  occurredAt    DateTime?
+  submittedById String
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  submittedBy User @relation(fields: [submittedById], references: [id])
+
+  @@index([station, type, createdAt])
+  @@index([createdAt])
 }
